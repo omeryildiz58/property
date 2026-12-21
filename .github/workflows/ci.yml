@@ -6,14 +6,32 @@ on:
   pull_request:
     branches: [ master ]
   workflow_dispatch:
+    inputs:
+      run_linux:
+        description: 'Linux (GCC + Clang)'
+        type: boolean
+        default: false
+      run_windows:
+        description: 'Windows (MSVC x64)'
+        type: boolean
+        default: false
+      run_macos:
+        description: 'macOS (Universal arm64+x86_64)'
+        type: boolean
+        default: false
+      run_wasm:
+        description: 'WebAssembly (Emscripten)'
+        type: boolean
+        default: false
 
 concurrency:
-  group: property-ci-${{ github.ref }}
+  group: property-ci-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   linux:
     name: Linux (${{ matrix.compiler }})
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.run_linux }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -46,6 +64,7 @@ jobs:
 
   windows:
     name: Windows (MSVC x64)
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.run_windows }}
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -66,6 +85,7 @@ jobs:
 
   macos:
     name: macOS (Universal arm64+x86_64)
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.run_macos }}
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
@@ -87,6 +107,7 @@ jobs:
 
   wasm:
     name: WebAssembly (Emscripten)
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.run_wasm }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
